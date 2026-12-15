@@ -1,0 +1,14 @@
+allowBuilds:
+  dprint: true
+  esbuild: true
+  lefthook: true
+  msgpackr-extract: true
+minimumReleaseAgeExclude:
+  - pubsub-to-rpc-api@10.0.0
+overrides:
+  typescript: '^6'
+  eslint: '^10'
+update:
+  ignoreDeps:
+    - '@types/node'
+    - 'typescript'

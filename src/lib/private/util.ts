@@ -5,8 +5,8 @@ export function curryOwnFunctionMembers<T extends object | ((...a: PM.Any) => PM
     ...args: PM.Any[]
 ): T {
     const dest: T = typeof src === "function"
-        ? src.bind(undefined) :
-        Object.create(null);
+        ? src.bind(undefined)
+        : Object.create(null);
 
     for (const key of Object.getOwnPropertyNames(src)) {
         const srcMember = (src as PM.Any)[key];

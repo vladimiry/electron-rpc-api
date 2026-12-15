@@ -22,11 +22,11 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
 ): {
     register: (
         actions: PM.Arguments<Lib.Model.CreateServiceReturn<AD, ACA2>["register"]>[0],
-        options?: Lib.Model.CreateServiceRegisterOptions<AD, ACA2> & { ipcRenderer?: RegisterApiIpcRenderer; },
+        options?: Lib.Model.CreateServiceRegisterOptions<AD, ACA2> & {ipcRenderer?: RegisterApiIpcRenderer},
     ) => ReturnType<Lib.Model.CreateServiceReturn<AD, ACA2>["register"]>;
     client: (
         webView: Electron.WebviewTag,
-        params?: { options?: Partial<Lib.Model.CallOptions<AD, ACA2>> },
+        params?: {options?: Partial<Lib.Model.CallOptions<AD, ACA2>>},
     ) => ReturnType<Lib.Model.CreateServiceReturn<AD, ACA2>["caller"]>;
 } {
     const baseService = Lib.createService<AD, ACA2>(createServiceArg);
@@ -41,12 +41,10 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
             {
                 logger,
                 ipcRenderer = requireIpcRenderer(),
-            }: Lib.Model.CreateServiceRegisterOptions<AD, ACA2> & { ipcRenderer?: RegisterApiIpcRenderer; } = {},
+            }: Lib.Model.CreateServiceRegisterOptions<AD, ACA2> & {ipcRenderer?: RegisterApiIpcRenderer} = {},
         ) {
-            const cachedEm: Lib.Model.CombinedEventEmitter = (
-                ipcRendererEventEmittersCache.get(ipcRenderer)
-                ||
-                (() => {
+            const cachedEm: Lib.Model.CombinedEventEmitter = ipcRendererEventEmittersCache.get(ipcRenderer)
+                || (() => {
                     const em: Lib.Model.CombinedEventEmitter = {
                         on: ipcRenderer.on.bind(ipcRenderer),
                         removeListener: ipcRenderer.removeListener.bind(ipcRenderer),
@@ -56,8 +54,7 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
                     ipcRendererEventEmittersCache.set(ipcRenderer, em);
 
                     return em;
-                })()
-            );
+                })();
 
             return baseService.register(
                 actions,
@@ -78,7 +75,7 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
             {
                 options: {
                     timeoutMs = PM.BASE_TIMEOUT_MS,
-                    logger: _logger_ = createServiceArg.logger || PM.LOG_STUB, // tslint:disable-line:variable-name
+                    logger: _logger_ = createServiceArg.logger || PM.LOG_STUB,
                     ...callOptions
                 } = {},
             }: {
@@ -86,17 +83,16 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
             } = {},
         ) {
             const logger = curryOwnFunctionMembers(_logger_, `[${PM.MODULE_NAME}]`, "createWebViewApiService() [client]");
-            const cachedEm: Lib.Model.CombinedEventEmitter = (
-                webViewTagEventEmittersCache.get(webView)
-                ||
-                (() => {
+            const cachedEm: Lib.Model.CombinedEventEmitter = webViewTagEventEmittersCache.get(webView)
+                || (() => {
                     type IpcMessageListenerBundleProp = Readonly<{
                         uid: string;
                         created: Date;
                         originalEventName: PM.Arguments<Lib.Model.CombinedEventEmitter["on"]>[0];
                         actualListener: [
                             typeof clientIpcMessageEventName,
-                            (...args: PM.Arguments<typeof clientIpcMessageOnEventResolver>) => void];
+                            (...args: PM.Arguments<typeof clientIpcMessageOnEventResolver>) => void,
+                        ];
                     }>;
 
                     interface IpcMessageListenerBundlePropAware {
@@ -125,8 +121,8 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
                             // TODO consider keeping actual listeners in a WeakMap<typeof originalListener, IpcMessageListenerBundleProp>
                             // link actual listener to the original listener, so we then could remove the actual listener
                             // we know that "listener" function is not locked for writing props as it's constructed by "pubsub-to-rpc-api"
-                            (originalListener as IpcMessageListenerBundlePropAware)[clientIpcMessageListenerBundleProp]
-                                = ipcMessageListenerBundle;
+                            (originalListener as IpcMessageListenerBundlePropAware)[clientIpcMessageListenerBundleProp] =
+                                ipcMessageListenerBundle;
 
                             logger.debug(
                                 `[cache] add event listener`,
@@ -145,8 +141,7 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
 
                             if (
                                 !ipcMessageListenerBundle
-                                ||
-                                ipcMessageListenerBundle.originalEventName !== originalEventName
+                                || ipcMessageListenerBundle.originalEventName !== originalEventName
                             ) {
                                 return em;
                             }
@@ -170,7 +165,6 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
                         },
                         emit: (...args) => {
                             if (webView.isConnected) {
-                                // tslint:disable-next-line:no-floating-promises
                                 webView.send(...args);
                             } else {
                                 logger.debug(`"webView.send()" call skipped since "webView" is not attached to the DOM`);
@@ -181,8 +175,7 @@ export function createWebViewApiService<AD extends Lib.Model.ApiDefinition<AD>>(
                     webViewTagEventEmittersCache.set(webView, em);
 
                     return em;
-                })()
-            );
+                })();
 
             return baseService.caller(
                 {emitter: cachedEm, listener: cachedEm},

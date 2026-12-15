@@ -1,28 +1,59 @@
-import anyTest, {TestFn} from "ava";
+import anyTest, { TestFn } from "ava";
+import Module from "node:module";
+import type * as PM from "lib/private/model";
+import type { ScanService } from "lib";
 import * as sinon from "sinon";
-
-import {ActionType, ScanService} from "lib";
-import * as PM from "lib/private/model";
-import {rewiremock} from "./rewiremock";
 
 const test = anyTest as TestFn<TestContext>;
 
-const apiDefinition = {
-    stringToNumber: ActionType.Promise<[string], number>(),
+let activeMocks: PM.Unpacked<ReturnType<typeof buildMocks>> | undefined;
+let realPubsubToRpcApi: PM.Any;
+
+const origLoad = (Module as PM.Any)._load;
+(Module as PM.Any)._load = function(...args: PM.Any[]) {
+    const [request] = args;
+    if (activeMocks) {
+        if (request === "electron") {
+            const m = activeMocks._mockData["lib/private/electron-require"];
+            return {
+                ipcMain: m.requireIpcMain,
+                ipcRenderer: m.requireIpcRenderer,
+            };
+        }
+        if (typeof request === "string" && request.includes("electron-require")) {
+            return {
+                requireIpcMain: () => activeMocks!._mockData["lib/private/electron-require"].requireIpcMain,
+                requireIpcRenderer: () => activeMocks!._mockData["lib/private/electron-require"].requireIpcRenderer,
+            };
+        }
+        if (request === "pubsub-to-rpc-api") {
+            if (!realPubsubToRpcApi) {
+                realPubsubToRpcApi = origLoad.apply(this, args);
+            }
+            return {
+                ...realPubsubToRpcApi,
+                createService: (...serviceArgs: PM.Any[]) => activeMocks!._mockData["pubsub-to-rpc-api"].createService(...serviceArgs),
+            };
+        }
+    }
+    return origLoad.apply(this, args);
 };
 
 test.beforeEach(async (t) => {
-    t.context.mocks = await buildMocks();
+    activeMocks = await buildMocks();
+    t.context.mocks = activeMocks;
 });
 
-test("createIpcMainApiService", async (t) => {
-    const {createIpcMainApiService: createIpcMainApiServiceMocked} = await rewiremock.around(
-        () => import("lib"),
-        (mock) => {
-            mock(() => import("lib/private/electron-require")).with(t.context.mocks["lib/private/electron-require"] as PM.Any);
-            mock(() => import("pubsub-to-rpc-api")).with(t.context.mocks["pubsub-to-rpc-api"]);
-        },
-    );
+test.afterEach(() => {
+    activeMocks = undefined;
+    sinon.restore();
+});
+
+test.serial("createIpcMainApiService", async (t) => {
+    const {ActionType, createIpcMainApiService: createIpcMainApiServiceMocked} = await import("lib");
+    const apiDefinition = {
+        stringToNumber: ActionType.Promise<[string], number>(),
+    };
     const apiService = createIpcMainApiServiceMocked({
         channel: "ch1",
         apiDefinition,
@@ -44,7 +75,7 @@ test("createIpcMainApiService", async (t) => {
     t.true(ipcMain.removeListener.bind.calledWithExactly(ipcMain));
 
     // register with custom ipcMain
-    const {requireIpcMain: ipcMainOption} = (await buildMocks())._mockData["lib/private/electron-require"];
+    const {requireIpcMain: ipcMainOption} = createElectronRequireMock();
     apiService.register(actions, {ipcMain: ipcMainOption} as PM.Any);
     t.is(2, registerSpy.callCount);
     t.true(ipcMainOption.on.bind.calledWithExactly(ipcMainOption));
@@ -62,7 +93,7 @@ test("createIpcMainApiService", async (t) => {
     t.true(ipcRenderer.send.bind.calledWithExactly(ipcRenderer));
 
     // client with custom ipcRenderer
-    const {requireIpcRenderer: ipcRendererOption} = (await buildMocks())._mockData["lib/private/electron-require"];
+    const {requireIpcRenderer: ipcRendererOption} = createElectronRequireMock();
     apiService.client({ipcRenderer: ipcRendererOption} as PM.Any);
     t.is(2, callerSpy.callCount);
     t.true(ipcRendererOption.removeListener.bind.calledWithExactly(ipcRendererOption));
@@ -70,13 +101,10 @@ test("createIpcMainApiService", async (t) => {
 });
 
 test.serial("createWebViewApiService", async (t) => {
-    const {createWebViewApiService: createWebViewApiServiceMocked} = await rewiremock.around(
-        () => import("lib"),
-        (mock) => {
-            mock(() => import("lib/private/electron-require")).with(t.context.mocks["lib/private/electron-require"] as PM.Any);
-            mock(() => import("pubsub-to-rpc-api")).with(t.context.mocks["pubsub-to-rpc-api"]);
-        },
-    );
+    const {ActionType, createWebViewApiService: createWebViewApiServiceMocked} = await import("lib");
+    const apiDefinition = {
+        stringToNumber: ActionType.Promise<[string], number>(),
+    };
     const apiService = createWebViewApiServiceMocked({
         channel: "ch1",
         apiDefinition,
@@ -102,7 +130,7 @@ test.serial("createWebViewApiService", async (t) => {
     t.true(ipcRenderer.sendToHost.bind.calledWithExactly(ipcRenderer));
 
     // register with custom ipcRenderer
-    const {requireIpcRenderer: ipcRendererOption} = (await buildMocks())._mockData["lib/private/electron-require"];
+    const {requireIpcRenderer: ipcRendererOption} = createElectronRequireMock();
     apiService.register(actions, {ipcRenderer: ipcRendererOption} as PM.Any);
     t.is(2, registerSpy.callCount);
     t.true(ipcRendererOption.removeListener.bind.calledWithExactly(ipcRendererOption));
@@ -121,29 +149,38 @@ interface TestContext {
     mocks: PM.Unpacked<ReturnType<typeof buildMocks>>;
 }
 
-function emptyFn() {} // tslint:disable-line:no-empty
+function emptyFn() {}
+
+function createElectronRequireMock() {
+    const constructBindStub = () => ({bind: sinon.stub().returns(emptyFn)});
+
+    return {
+        requireIpcMain: {
+            on: constructBindStub(),
+            emit: constructBindStub(),
+            removeListener: constructBindStub(),
+        },
+        requireIpcRenderer: {
+            on: constructBindStub(),
+            removeListener: constructBindStub(),
+            send: constructBindStub(),
+            sendToHost: constructBindStub(),
+        },
+    };
+}
 
 async function buildMocks() {
     const constructBindStub = () => ({bind: sinon.stub().returns(emptyFn)});
 
-    const lib = {...await import("pubsub-to-rpc-api")};
+    if (!realPubsubToRpcApi) {
+        realPubsubToRpcApi = {...await import("pubsub-to-rpc-api")};
+    }
+    const createServiceSpy = sinon.spy(realPubsubToRpcApi, "createService");
 
     const _mockData = {
-        "lib/private/electron-require": {
-            requireIpcMain: {
-                on: constructBindStub(),
-                emit: constructBindStub(),
-                removeListener: constructBindStub(),
-            },
-            requireIpcRenderer: {
-                on: constructBindStub(),
-                removeListener: constructBindStub(),
-                send: constructBindStub(),
-                sendToHost: constructBindStub(),
-            },
-        },
+        "lib/private/electron-require": createElectronRequireMock(),
         "pubsub-to-rpc-api": {
-            createService: sinon.spy(lib, "createService"),
+            createService: createServiceSpy,
         },
         "webView": {
             addEventListener: constructBindStub(),
@@ -153,12 +190,5 @@ async function buildMocks() {
         },
     };
 
-    return {
-        _mockData,
-        "lib/private/electron-require": {
-            requireIpcMain: () => _mockData["lib/private/electron-require"].requireIpcMain,
-            requireIpcRenderer: () => _mockData["lib/private/electron-require"].requireIpcRenderer,
-        },
-        "pubsub-to-rpc-api": lib,
-    };
+    return {_mockData};
 }

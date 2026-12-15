@@ -1,4 +1,4 @@
-name: "GitHub Actions CI"
+name: 'GitHub Actions CI'
 on: { push: { branches: [ master ] }, pull_request: { branches: [ master ] } }
 jobs:
   lib:
@@ -6,7 +6,7 @@ jobs:
     strategy: { matrix: { os: [ ubuntu-latest, windows-latest, macos-latest ], node: [ 20, 22 ] }, fail-fast: false }
     runs-on: ${{ matrix.os }}
     steps:
-      - { uses: actions/setup-node@v1, with: { node-version: "${{ matrix.node }}" } }
+      - { uses: actions/setup-node@v1, with: { node-version: '${{ matrix.node }}' } }
       - { uses: actions/checkout@v2 }
       - name: lib
         run: |

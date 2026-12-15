@@ -39,10 +39,8 @@ export function createIpcMainApiService<AD extends Lib.Model.ApiDefinition<AD>, 
                 ipcMain = requireIpcMain(),
                 logger,
             } = options || {} as Exclude<typeof options, undefined>;
-            const cachedEm: Lib.Model.CombinedEventEmitter = (
-                ipcMainEventEmittersCache.get(ipcMain)
-                ||
-                (() => {
+            const cachedEm: Lib.Model.CombinedEventEmitter = ipcMainEventEmittersCache.get(ipcMain)
+                || (() => {
                     const em: Lib.Model.CombinedEventEmitter = {
                         on: ipcMain.on.bind(ipcMain),
                         removeListener: ipcMain.removeListener.bind(ipcMain),
@@ -52,8 +50,7 @@ export function createIpcMainApiService<AD extends Lib.Model.ApiDefinition<AD>, 
                     ipcMainEventEmittersCache.set(ipcMain, em);
 
                     return em;
-                })()
-            );
+                })();
 
             return baseService.register(
                 actions,
@@ -84,7 +81,7 @@ export function createIpcMainApiService<AD extends Lib.Model.ApiDefinition<AD>, 
                 ipcRenderer = requireIpcRenderer(),
                 options: {
                     timeoutMs = PM.BASE_TIMEOUT_MS,
-                    logger: _logger_ = createServiceArg.logger || PM.LOG_STUB, // tslint:disable-line:variable-name
+                    logger: _logger_ = createServiceArg.logger || PM.LOG_STUB,
                     ...callOptions
                 } = {},
             }: {
@@ -93,10 +90,8 @@ export function createIpcMainApiService<AD extends Lib.Model.ApiDefinition<AD>, 
             } = {},
         ) {
             const logger = curryOwnFunctionMembers(_logger_, `[${PM.MODULE_NAME}]`, "createIpcMainApiService() [client]");
-            const cachedEm: Lib.Model.CombinedEventEmitter = (
-                ipcRendererEventEmittersCache.get(ipcRenderer)
-                ||
-                (() => {
+            const cachedEm: Lib.Model.CombinedEventEmitter = ipcRendererEventEmittersCache.get(ipcRenderer)
+                || (() => {
                     const em: Lib.Model.CombinedEventEmitter = {
                         on: ipcRenderer.on.bind(ipcRenderer),
                         removeListener: ipcRenderer.removeListener.bind(ipcRenderer),
@@ -106,8 +101,7 @@ export function createIpcMainApiService<AD extends Lib.Model.ApiDefinition<AD>, 
                     ipcRendererEventEmittersCache.set(ipcRenderer, em);
 
                     return em;
-                })()
-            );
+                })();
 
             return baseService.caller(
                 {

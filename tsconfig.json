@@ -1,15 +1,24 @@
 {
   "extends": "./tsconfig.checks.json",
   "compilerOptions": {
+    "plugins": [
+      {
+        "transform": "typescript-transform-paths"
+      },
+      {
+        "transform": "typescript-transform-paths",
+        "afterDeclarations": true
+      }
+    ],
     /*
     resolving & capabilities
     */
-    "esModuleInterop": true,
+    "moduleResolution": "nodenext",
     /*
     emitting
     */
-    "target": "es6",
-    "module": "commonjs",
+    "target": "es2022",
+    "module": "nodenext",
     "importHelpers": true,
     "noEmitOnError": true,
     "declaration": true,
@@ -17,15 +26,20 @@
     /*
     paths
     */
-    "lib": [
-      "dom",
-      "es6"
-    ],
-    "baseUrl": ".",
-    "outDir": "./lib",
     "typeRoots": [
       "./node_modules/@types",
-      "./src/@types"
-    ]
+      "./@types"
+    ],
+    "types": ["node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "lib": ["./lib"],
+      "lib/*": ["./lib/*"]
+    },
+    "lib": [
+      "dom",
+      "es2015"
+    ],
+    "outDir": "./lib"
   }
 }

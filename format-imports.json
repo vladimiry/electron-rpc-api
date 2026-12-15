@@ -1,10 +1,12 @@
 {
+  "excludeGlob": ["node_modules/**", "lib/**", "example/**"],
   "root": true,
   "bracketSpacing": false,
   "sortImportsBy": "names",
+  "quoteMark": "double",
   "groupRules": [
     {},
-    "^(src/|test/|lib|\\./|\\.\\./)"
+    "^(src/|\\./|\\.\\./)"
   ],
   "wrappingStyle": {
     "maxBindingNamesPerLine": 0,
