@@ -1,12 +1,12 @@
 {
   "name": "electron-rpc-api",
-  "version": "11.0.0",
+  "version": "12.0.0",
   "description": "Wrapper around the Electron's IPC for building type-safe API based RPC-like and reactive interactions",
   "author": "Vladimir Yakovlev <1560781+vladimiry@users.noreply.github.com> (https://github.com/vladimiry)",
   "license": "MIT",
   "repository": "git@github.com:vladimiry/electron-rpc-api.git",
   "engines": {
-    "node": "20 || >=22"
+    "node": "^24 || ^26"
   },
   "keywords": [
     "electron",
