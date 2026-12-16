@@ -1,7 +1,6 @@
 {
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "dprint.dprint",
-  "tsImportSorter.configuration.configurationFileName": "format-imports.json",
   "tsImportSorter.configuration.autoFormat": "onSave",
   "files.exclude": {
     "**/.git": true,

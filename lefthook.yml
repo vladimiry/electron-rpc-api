@@ -12,9 +12,9 @@ pre-commit:
             stage_fixed: true
           - name: format:primary
             glob: '**/*.{ts,js,cjs,mjs,json,yaml,yml}'
-            run: npm exec --package=dprint -- dprint fmt {staged_files}
+            run: pnpm exec dprint fmt {staged_files}
             stage_fixed: true
           - name: format:imports
             glob: '**/*.{js,ts}'
-            run: npm exec --package=format-imports -- format-imports --config format-imports.json {staged_files}
+            run: pnpm exec format-imports {staged_files}
             stage_fixed: true
